@@ -268,6 +268,10 @@ interface AppState {
   setModelLoading: (loading: boolean) => void;
 }
 
+function serverCloudDefault(info: ServerInfo | null): string {
+  return info?.model && isDirectCloudModel(info.model) ? info.model : '';
+}
+
 export const useAppStore = create<AppState>((set, get) => {
   const initial = loadConversations();
   const convList = Object.values(initial.conversations).sort(
@@ -491,17 +495,13 @@ export const useAppStore = create<AppState>((set, get) => {
         // embedder and every chat failed with HTTP 400 "does not support
         // chat". Prefer a real chat model for selection / fallback.
         const chatModels = models.filter((m) => !isEmbedOnlyModel(m.id));
-        const serverCloudDefault =
-          state.serverInfo?.model && isDirectCloudModel(state.serverInfo.model)
-            ? state.serverInfo.model
-            : '';
         const preferred =
           (state.settings.defaultModel &&
             chatModels.some((m) => m.id === state.settings.defaultModel) &&
             state.settings.defaultModel) ||
           chatModels[0]?.id ||
           models.find((m) => !isEmbedOnlyModel(m.id))?.id ||
-          serverCloudDefault ||
+          serverCloudDefault(state.serverInfo) ||
           '';
 
         const currentIsBad =
@@ -523,16 +523,24 @@ export const useAppStore = create<AppState>((set, get) => {
         }
         return { models };
       }),
-    setModelsLoading: (loading: boolean) => set({ modelsLoading: loading }),
+    setModelsLoading: (loading: boolean) =>
+      set((state) => ({
+        modelsLoading: loading,
+        selectedModel:
+          state.selectedModel ||
+          (loading ? '' : serverCloudDefault(state.serverInfo)),
+      })),
     setSelectedModel: (model: string) => set({ selectedModel: model }),
     // A server whose default model is a direct cloud model has nothing in
     // /v1/models to auto-select, so adopt its default when nothing is chosen.
+    // Wait for the model list first: a local model must win over the cloud.
     setServerInfo: (info: ServerInfo | null) =>
-      set((state) =>
-        !state.selectedModel && info?.model && isDirectCloudModel(info.model)
-          ? { serverInfo: info, selectedModel: info.model }
-          : { serverInfo: info },
-      ),
+      set((state) => ({
+        serverInfo: info,
+        selectedModel:
+          state.selectedModel ||
+          (state.modelsLoading ? '' : serverCloudDefault(info)),
+      })),
     setSavings: (data: SavingsData | null) => set({ savings: data }),
     incrementSavings: (usage: TokenUsage) => {
       const cur = get().savings;

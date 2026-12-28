@@ -75,6 +75,7 @@ describe('setModels', () => {
     const { useAppStore } = await import('./store');
 
     useAppStore.getState().setModels([]);
+    useAppStore.getState().setModelsLoading(false);
     useAppStore
       .getState()
       .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
@@ -103,5 +104,28 @@ describe('setModels', () => {
     useAppStore.getState().setModels([]);
 
     expect(useAppStore.getState().selectedModel).toBe('gemini-3.1-flash-lite');
+  });
+
+  it('prefers a local model when server info arrives before the model list', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'multi', agent: null });
+
+    useAppStore.getState().setModels([model('qwen3.5:4b')]);
+    useAppStore.getState().setModelsLoading(false);
+
+    expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
+  });
+
+  it('adopts the server cloud default when the model list fails to load', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
+
+    useAppStore.getState().setModelsLoading(false);
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
   });
 });
