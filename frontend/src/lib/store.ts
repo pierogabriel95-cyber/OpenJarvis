@@ -15,7 +15,7 @@ import type {
   TokenUsage,
 } from '../types';
 import type { ManagedAgent } from './api';
-import { isEmbedOnlyModel } from './model-capabilities';
+import { isDirectCloudModel, isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
 
 export interface CachedConnector {
@@ -501,8 +501,11 @@ export const useAppStore = create<AppState>((set, get) => {
 
         const currentIsBad =
           !!state.selectedModel && isEmbedOnlyModel(state.selectedModel);
+        // A direct cloud model is never in this list (it lives in the Cloud
+        // Models tab), so its absence here does not make the selection stale.
         const currentMissing =
           !!state.selectedModel &&
+          !isDirectCloudModel(state.selectedModel) &&
           !models.some((m) => m.id === state.selectedModel);
 
         if (!state.selectedModel || currentIsBad || currentMissing) {

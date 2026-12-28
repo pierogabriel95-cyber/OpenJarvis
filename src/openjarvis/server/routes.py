@@ -1211,6 +1211,18 @@ async def _handle_stream(
     )
 
 
+@router.get("/v1/cloud/key-status")
+async def cloud_key_status() -> list[dict[str, Any]]:
+    """Which cloud provider keys the server holds (booleans only, no values).
+
+    Lets the web UI offer cloud models whose keys live in the server's
+    environment, as the desktop app does with its secure storage.
+    """
+    from openjarvis.server.cloud_router import cloud_key_status as _status
+
+    return await asyncio.to_thread(_status)
+
+
 @router.get("/v1/models")
 async def list_models(request: Request) -> ModelListResponse:
     """List selectable engine models for the installed-model picker.

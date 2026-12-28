@@ -2183,3 +2183,20 @@ class TestConfiguredModelOrdering:
         returned = [m["id"] for m in resp.json()["data"]]
         assert "not-installed" not in returned
         assert returned == self._MODELS
+
+
+def test_cloud_key_status_route_exposes_no_values(client, monkeypatch, tmp_path):
+    from openjarvis.server import cloud_router
+
+    monkeypatch.setattr(cloud_router, "_CLOUD_ENV_FILE", tmp_path / "none.env")
+    for name in cloud_router.CLOUD_KEY_NAMES + ("GOOGLE_API_KEY",):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+
+    resp = client.get("/v1/cloud/key-status")
+
+    assert resp.status_code == 200
+    rows = {row["key"]: row["set"] for row in resp.json()}
+    assert rows["GEMINI_API_KEY"] is True
+    assert rows["OPENAI_API_KEY"] is False
+    assert "gemini-secret" not in resp.text

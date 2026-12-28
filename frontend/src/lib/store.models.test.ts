@@ -61,4 +61,13 @@ describe('setModels', () => {
 
     expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
   });
+
+  it('keeps a direct cloud model selected though /v1/models omits it', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore.getState().setSelectedModel('gemini-3.5-flash');
+
+    useAppStore.getState().setModels([model('bigcode/starcoder2-15b')]);
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
+  });
 });

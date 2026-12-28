@@ -109,11 +109,9 @@ export function CommandPalette() {
   const installedIds = new Set(models.map((m) => m.id));
   const desktopKeyStorage = isTauri();
 
+  // Desktop reads its secure storage; a browser asks the server which keys
+  // its environment holds (getCloudKeyStatus handles both).
   const refreshCloudKeyStatus = useCallback(async () => {
-    if (!desktopKeyStorage) {
-      setCloudKeyStatus({});
-      return;
-    }
     try {
       setCloudKeyStatus(await getCloudKeyStatus());
       setCloudKeyError(null);
@@ -499,7 +497,13 @@ export function CommandPalette() {
                           value={key}
                           onChange={(e) => setApiKeys((prev) => ({ ...prev, [provider.envKey]: e.target.value }))}
                           onBlur={() => handleKeyBlur(provider)}
-                          placeholder={hasSavedKey ? 'Saved in secure storage' : provider.envKey}
+                          placeholder={
+                            hasSavedKey
+                              ? desktopKeyStorage
+                                ? 'Saved in secure storage'
+                                : 'Set on the server'
+                              : provider.envKey
+                          }
                           disabled={!desktopKeyStorage || isSaving}
                           className="flex-1 text-xs px-2 py-1.5 bg-transparent outline-none font-mono"
                           style={{ color: 'var(--color-text)' }}
@@ -511,7 +515,7 @@ export function CommandPalette() {
                           {isVisible ? <EyeOff size={12} /> : <Eye size={12} />}
                         </button>
                       </div>
-                      {hasSavedKey && (
+                      {hasSavedKey && desktopKeyStorage && (
                         <button
                           onClick={() => handleSaveKey(provider, '')}
                           disabled={isSaving}
