@@ -74,6 +74,32 @@ def _load_keys() -> dict[str, str]:
     return keys
 
 
+# Key names the web UI's Cloud Models tab knows about, in its order.
+CLOUD_KEY_NAMES = (
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "ATLASCLOUD_API_KEY",
+)
+
+
+def cloud_key_status() -> list[dict[str, Any]]:
+    """Report which cloud provider keys the server has, never their values.
+
+    The desktop app reads this from its own secure storage; a browser has no
+    such storage, so without this it never shows cloud models even when the
+    server was started with the keys in its environment. ``GOOGLE_API_KEY`` is
+    accepted for Gemini, as the Google engine does.
+    """
+    keys = _load_keys()
+    has = {name: bool(keys.get(name, "").strip()) for name in CLOUD_KEY_NAMES}
+    has["GEMINI_API_KEY"] = has["GEMINI_API_KEY"] or bool(
+        keys.get("GOOGLE_API_KEY", "").strip()
+    )
+    return [{"key": name, "set": has[name]} for name in CLOUD_KEY_NAMES]
+
+
 def get_provider(model: str) -> str | None:
     """Return the provider for a model name, or None if it's a local model."""
     # Bare GPT-OSS names and Ollama tags are local, despite the "gpt-" prefix.

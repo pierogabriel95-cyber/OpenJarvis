@@ -61,4 +61,71 @@ describe('setModels', () => {
 
     expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
   });
+
+  it('keeps a direct cloud model selected though /v1/models omits it', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore.getState().setSelectedModel('gemini-3.5-flash');
+
+    useAppStore.getState().setModels([model('bigcode/starcoder2-15b')]);
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
+  });
+
+  it('adopts the server default cloud model when nothing is selected', async () => {
+    const { useAppStore } = await import('./store');
+
+    useAppStore.getState().setModels([]);
+    useAppStore.getState().setModelsLoading(false);
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
+  });
+
+  it('keeps a chosen model when server info arrives', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore.getState().setSelectedModel('qwen3.5:4b');
+
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
+
+    expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
+  });
+
+  it('falls back to the server cloud default when a stale selection is cleared', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore.getState().setSelectedModel('bigcode/starcoder2-15b');
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.1-flash-lite', engine: 'multi', agent: null });
+
+    useAppStore.getState().setModels([]);
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.1-flash-lite');
+  });
+
+  it('prefers a local model when server info arrives before the model list', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'multi', agent: null });
+
+    useAppStore.getState().setModels([model('qwen3.5:4b')]);
+    useAppStore.getState().setModelsLoading(false);
+
+    expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
+  });
+
+  it('adopts the server cloud default when the model list fails to load', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
+
+    useAppStore.getState().setModelsLoading(false);
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
+  });
 });

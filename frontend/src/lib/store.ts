@@ -15,7 +15,7 @@ import type {
   TokenUsage,
 } from '../types';
 import type { ManagedAgent } from './api';
-import { isEmbedOnlyModel } from './model-capabilities';
+import { isDirectCloudModel, isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
 
 export interface CachedConnector {
@@ -268,6 +268,10 @@ interface AppState {
   setModelLoading: (loading: boolean) => void;
 }
 
+function serverCloudDefault(info: ServerInfo | null): string {
+  return info?.model && isDirectCloudModel(info.model) ? info.model : '';
+}
+
 export const useAppStore = create<AppState>((set, get) => {
   const initial = loadConversations();
   const convList = Object.values(initial.conversations).sort(
@@ -497,12 +501,16 @@ export const useAppStore = create<AppState>((set, get) => {
             state.settings.defaultModel) ||
           chatModels[0]?.id ||
           models.find((m) => !isEmbedOnlyModel(m.id))?.id ||
+          serverCloudDefault(state.serverInfo) ||
           '';
 
         const currentIsBad =
           !!state.selectedModel && isEmbedOnlyModel(state.selectedModel);
+        // A direct cloud model is never in this list (it lives in the Cloud
+        // Models tab), so its absence here does not make the selection stale.
         const currentMissing =
           !!state.selectedModel &&
+          !isDirectCloudModel(state.selectedModel) &&
           !models.some((m) => m.id === state.selectedModel);
 
         if (!state.selectedModel || currentIsBad || currentMissing) {
@@ -515,9 +523,24 @@ export const useAppStore = create<AppState>((set, get) => {
         }
         return { models };
       }),
-    setModelsLoading: (loading: boolean) => set({ modelsLoading: loading }),
+    setModelsLoading: (loading: boolean) =>
+      set((state) => ({
+        modelsLoading: loading,
+        selectedModel:
+          state.selectedModel ||
+          (loading ? '' : serverCloudDefault(state.serverInfo)),
+      })),
     setSelectedModel: (model: string) => set({ selectedModel: model }),
-    setServerInfo: (info: ServerInfo | null) => set({ serverInfo: info }),
+    // A server whose default model is a direct cloud model has nothing in
+    // /v1/models to auto-select, so adopt its default when nothing is chosen.
+    // Wait for the model list first: a local model must win over the cloud.
+    setServerInfo: (info: ServerInfo | null) =>
+      set((state) => ({
+        serverInfo: info,
+        selectedModel:
+          state.selectedModel ||
+          (state.modelsLoading ? '' : serverCloudDefault(info)),
+      })),
     setSavings: (data: SavingsData | null) => set({ savings: data }),
     incrementSavings: (usage: TokenUsage) => {
       const cur = get().savings;

@@ -196,3 +196,30 @@ async def test_local_ollama_accepts_scheme_less_ollama_host(
             return_value=httpx.Response(200, json={"models": [{"name": "qwen3.5:9b"}]})
         )
         assert await cloud_router.list_local_models() == ["qwen3.5:9b"]
+
+
+def test_cloud_key_status_reports_booleans_only(monkeypatch, tmp_path):
+    monkeypatch.setattr(cloud_router, "_CLOUD_ENV_FILE", tmp_path / "none.env")
+    for name in cloud_router.CLOUD_KEY_NAMES + ("GOOGLE_API_KEY",):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
+
+    status = cloud_router.cloud_key_status()
+
+    assert [row["key"] for row in status] == list(cloud_router.CLOUD_KEY_NAMES)
+    assert {row["key"]: row["set"] for row in status}["ANTHROPIC_API_KEY"] is True
+    assert "sk-secret" not in repr(status)
+    assert all(
+        row["set"] is False for row in status if row["key"] != "ANTHROPIC_API_KEY"
+    )
+
+
+def test_cloud_key_status_accepts_google_api_key_for_gemini(monkeypatch, tmp_path):
+    monkeypatch.setattr(cloud_router, "_CLOUD_ENV_FILE", tmp_path / "none.env")
+    for name in cloud_router.CLOUD_KEY_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "g-secret")
+
+    status = {row["key"]: row["set"] for row in cloud_router.cloud_key_status()}
+
+    assert status["GEMINI_API_KEY"] is True
