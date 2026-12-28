@@ -70,4 +70,38 @@ describe('setModels', () => {
 
     expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
   });
+
+  it('adopts the server default cloud model when nothing is selected', async () => {
+    const { useAppStore } = await import('./store');
+
+    useAppStore.getState().setModels([]);
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.5-flash');
+  });
+
+  it('keeps a chosen model when server info arrives', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore.getState().setSelectedModel('qwen3.5:4b');
+
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.5-flash', engine: 'cloud', agent: null });
+
+    expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
+  });
+
+  it('falls back to the server cloud default when a stale selection is cleared', async () => {
+    const { useAppStore } = await import('./store');
+    useAppStore.getState().setSelectedModel('bigcode/starcoder2-15b');
+    useAppStore
+      .getState()
+      .setServerInfo({ model: 'gemini-3.1-flash-lite', engine: 'multi', agent: null });
+
+    useAppStore.getState().setModels([]);
+
+    expect(useAppStore.getState().selectedModel).toBe('gemini-3.1-flash-lite');
+  });
 });

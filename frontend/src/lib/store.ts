@@ -491,12 +491,17 @@ export const useAppStore = create<AppState>((set, get) => {
         // embedder and every chat failed with HTTP 400 "does not support
         // chat". Prefer a real chat model for selection / fallback.
         const chatModels = models.filter((m) => !isEmbedOnlyModel(m.id));
+        const serverCloudDefault =
+          state.serverInfo?.model && isDirectCloudModel(state.serverInfo.model)
+            ? state.serverInfo.model
+            : '';
         const preferred =
           (state.settings.defaultModel &&
             chatModels.some((m) => m.id === state.settings.defaultModel) &&
             state.settings.defaultModel) ||
           chatModels[0]?.id ||
           models.find((m) => !isEmbedOnlyModel(m.id))?.id ||
+          serverCloudDefault ||
           '';
 
         const currentIsBad =
@@ -520,7 +525,14 @@ export const useAppStore = create<AppState>((set, get) => {
       }),
     setModelsLoading: (loading: boolean) => set({ modelsLoading: loading }),
     setSelectedModel: (model: string) => set({ selectedModel: model }),
-    setServerInfo: (info: ServerInfo | null) => set({ serverInfo: info }),
+    // A server whose default model is a direct cloud model has nothing in
+    // /v1/models to auto-select, so adopt its default when nothing is chosen.
+    setServerInfo: (info: ServerInfo | null) =>
+      set((state) =>
+        !state.selectedModel && info?.model && isDirectCloudModel(info.model)
+          ? { serverInfo: info, selectedModel: info.model }
+          : { serverInfo: info },
+      ),
     setSavings: (data: SavingsData | null) => set({ savings: data }),
     incrementSavings: (usage: TokenUsage) => {
       const cur = get().savings;
