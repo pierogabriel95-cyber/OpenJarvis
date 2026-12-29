@@ -1640,6 +1640,20 @@ class SpeechConfig:
     tts_backend: str = "kokoro"  # "kokoro", "openai_tts", "cartesia", "elevenlabs"
     voice_id: str = "bm_george"
     voice_speed: float = 1.0
+    # Hands-free listening (``jarvis listen``).
+    wake_words: str = "jarvis"  # comma-separated
+    wake_model: str = "tiny"  # small Whisper model that only looks for the wake word
+    follow_up_seconds: float = 8.0  # after a reply, listen without the wake word
+    voice_id_threshold: float = 0.3  # 0-1; higher rejects more voices
+
+
+@dataclass(slots=True)
+class PilotConfig:
+    """Desktop control by the assistant (``jarvis pilot``). Off unless enabled."""
+
+    enabled: bool = False
+    max_rounds: int = 12  # screens looked at per request
+    blocked_windows: str = ""  # extra comma-separated words in window titles
 
 
 @dataclass(slots=True)
@@ -1802,6 +1816,7 @@ class JarvisConfig:
     a2a: A2AConfig = field(default_factory=A2AConfig)
     operators: OperatorsConfig = field(default_factory=OperatorsConfig)
     speech: SpeechConfig = field(default_factory=SpeechConfig)
+    pilot: PilotConfig = field(default_factory=PilotConfig)
     optimize: OptimizeConfig = field(default_factory=OptimizeConfig)
     agent_manager: AgentManagerConfig = field(default_factory=AgentManagerConfig)
     memory_files: MemoryFilesConfig = field(default_factory=MemoryFilesConfig)
@@ -2132,6 +2147,7 @@ def load_config(path: Optional[Path] = None) -> JarvisConfig:
             "a2a",
             "operators",
             "speech",
+            "pilot",
             "optimize",
             "agent_manager",
             "digest",
@@ -2563,6 +2579,7 @@ __all__ = [
     "SessionConfig",
     "SignalChannelConfig",
     "SlackChannelConfig",
+    "PilotConfig",
     "SpeechConfig",
     "StorageConfig",
     "TeamsChannelConfig",
