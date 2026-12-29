@@ -1,5 +1,7 @@
 // Must stay the first import: fills in crypto.randomUUID before any module uses it.
 import './lib/polyfills';
+// Before the store reads the settings: keeps the key of a scanned pairing link.
+import './lib/pairing';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

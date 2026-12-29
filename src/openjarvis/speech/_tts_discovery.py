@@ -28,6 +28,8 @@ BACKEND_DEFAULT_VOICE = {
     "openai_tts": "onyx",  # deepest OpenAI preset
     "cartesia": "",  # no safe static default; let Cartesia choose
     "elevenlabs": _ELEVENLABS_VOICE_ID,
+    # Not in TTS_BACKEND_ORDER: it sends text to Microsoft, so it is opt-in.
+    "edge_tts": "es-ES-AlvaroNeural",
 }
 
 

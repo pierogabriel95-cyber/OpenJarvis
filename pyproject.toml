@@ -69,6 +69,16 @@ dev = [
     "ruff>=0.4",
     "pre-commit>=3.0",
 ]
+# Hands-free ``jarvis voice``: wake word, voice ID and natural online voices.
+hands-free = [
+    "OpenJarvis[speech]",
+    "edge-tts>=7.0",
+    "onnxruntime>=1.17",
+]
+# QR code of ``jarvis phone pair``.
+phone = ["segno>=1.6"]
+# Desktop control of ``jarvis pilot`` (Windows only).
+pilot = ["uiautomation>=2.0.20; sys_platform == 'win32'"]
 inference-mlx = ["mlx-lm>=0.31.1; sys_platform == 'darwin'"]
 # vLLM runs as a separate HTTP server. Suspend inference-vllm while the
 # server package requires setuptools<81 on Python 3.12 and later.
